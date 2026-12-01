@@ -35,7 +35,7 @@ setup(
             'publicar_mapa = sensores_ros.PublicarMapa:main',
             'fusaoSensores = sensores_ros.FusaoSensorial:main',
             'imprimirValoresTabela = sensores_ros.ImprimirValores:main',
-            'teste = sensores_ros.Testes:main',
+            'motores = sensores_ros.ControleMotores:main',
         ],
     },
 )
