@@ -3,15 +3,12 @@ import numpy as np
 import rclpy
 
 from rclpy.node import Node
-from visualization_msgs.msg import Marker
 from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSDurabilityPolicy
 
-from geometry_msgs.msg import PoseStamped, Point, Quaternion
+from geometry_msgs.msg import Point
 from std_msgs.msg import Float64, Float64MultiArray, String
 
-from tf_transformations import quaternion_from_euler
-
-Pontos_Trilho = [ (0.35, 0.0), (2.0, 0.0), (3.6, 1.5), (3.6, 2.8)
+Pontos_Trilho = [ (0.35, 0.0), (1.35, 0.0)
 ]
 
 #Posição da âncora UWB (m)
@@ -20,7 +17,7 @@ Ponto_Ancora = (0.08, 0.0)
 S0 = 0.01
 
 #Constantes Sensores
-ObstaculoLidar = [((0.0, -0.405), (0.0, 0.348)), ((3.377, 2.827), (4.224, 2.827)), ((4.224, -0.44), (4.224, 2.827))]
+ObstaculoLidar = [((0.35, 0.0485), (0.35, -0.0485)), ((1.35, 0.0485), (1.35, -0.0485))]
 R_UWB = 0.10 ** 2
 R_LIDAR = 0.05 ** 2
 
@@ -97,10 +94,6 @@ class EKF(Node):
 
         self.publisher_ancora = self.create_publisher(Point, '/ekf/ancora', qos)
 
-        self.publisher_marcador = self.create_publisher(Marker, '/marcadores', qos)
-
-        self.publisher_pose = self.create_publisher(PoseStamped, '/pose', 10)
-
         self.pub_theta = self.create_publisher(Float64, '/ekf/theta', 10)
 
         self.publisher_status = self.create_publisher(Float64MultiArray, '/ekf/estatisticas', 10)
@@ -110,29 +103,6 @@ class EKF(Node):
 
         #Âncora 
         self.publish_ancora()
-
-        #Trilho
-        self.publish_linha(self.trilhos.caminho,'trilho', 1,(1.0, 0.0, 1.0),0.01 )
-
-        #Obstáculo
-        for i, obstaculos in enumerate(ObstaculoLidar):
-            self.publish_linha(obstaculos,'obstaculo', 2+i,(0.0, 1.0, 0.0),0.03)
-
-    def publish_linha(self, pontos, ns, id, cor, largura):
-        m = Marker()
-        m.header.frame_id = 'map'
-        m.header.stamp = self.get_clock().now().to_msg()
-        m.ns = ns
-        m.id = id
-        m.type = Marker.LINE_STRIP
-        m.action = Marker.ADD
-        m.pose.orientation.w = 1.0
-        m.scale.x = largura
-        m.color.r, m.color.g, m.color.b = cor
-        m.color.a = 1.0
-        for x, y in pontos:
-            m.points.append(Point(x=float(x), y=float(y), z=0.0))
-        self.publisher_marcador.publish(m)
 
     def publish_ancora(self):
         msg = Point(x=float(self.ancora[0]), y=float(self.ancora[1]), z=0.0)
@@ -189,17 +159,6 @@ class EKF(Node):
             self.cont_inversao = 0
             self.get_logger().info(f'Sentido invertido em s = {s:.2f} m')
 
-    def monta_pose(self, s, theta):
-        px, py = self.trilhos.ponto(s)
-
-        msg = PoseStamped()
-        msg.header.frame_id = 'map'
-        msg.header.stamp = self.get_clock().now().to_msg()
-        msg.pose.position = Point(x=float(px), y=float(py), z=0.0)
-        qx, qy, qz, qw = quaternion_from_euler(0, 0, theta)
-        msg.pose.orientation = Quaternion(x=qx, y=qy, z=qz, w=qw)
-        return msg
-
     #Executando nó
     def timer_callback(self):
 
@@ -231,7 +190,6 @@ class EKF(Node):
         self.atualiza_sentido(s)
         theta = self.rumo(s)
         self.pub_theta.publish(Float64(data=float(theta)))
-        self.publisher_pose.publish(self.monta_pose(s, theta))
 
         v_nova = float(self.x[1, 0])
         self.a = (v_nova - self.v) / self.dT
@@ -390,8 +348,10 @@ def main(args=None):
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
-    node.destroy_node()
-    rclpy.shutdown()
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 if __name__ == '__main__':
     main()

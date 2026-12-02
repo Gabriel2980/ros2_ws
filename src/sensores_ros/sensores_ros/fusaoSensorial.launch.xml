@@ -1,13 +1,11 @@
 <launch>
-    <let name="rviz_config_path"
-         value="$(find-pkg-share sensores_ros)/rviz/sensores.rviz" />
- 
+
     <node pkg="sensores_ros" exec="uwb" output="screen" />
  
     <node pkg="sensores_ros" exec="lidar_distancia" output="screen" />
 
     <node pkg="sensores_ros" exec="fusaoSensores" output="screen" />
- 
-    <node pkg="rviz2" exec="rviz2" output="screen" args="-d $(var rviz_config_path)"/>
+
+    <node pkg="sensores_ros" exec="motores" output="screen" />
     
 </launch>

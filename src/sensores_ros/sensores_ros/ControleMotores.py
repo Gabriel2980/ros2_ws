@@ -12,10 +12,9 @@ class Motores(Node):
 
         #Variáveis
         self.parada = None
-        self.dados = None
         self.velocidade_motores = 0
         self.sentido = 0
-        self.declare_parameter('velocidade_desejada', 1)
+        self.declare_parameter('velocidade_desejada', 1.0)
 
         self.motor = Motor(forward=17, backward=27, enable=18, pwm=True)
 

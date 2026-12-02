@@ -1,12 +1,10 @@
 import rclpy
 import serial
 import re
-import math
 
 from rclpy.node import Node
 from geometry_msgs.msg import Point
 from std_msgs.msg import Float64
-from visualization_msgs.msg import Marker
 from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSDurabilityPolicy
 
 
@@ -28,7 +26,6 @@ class SensorUWB(Node):
 
         self.timer = self.create_timer(0.1, self.ler_serial)
 
-        self.publisher = self.create_publisher(Marker,'/uwb/circle',10)
         self.publisher_distancia = self.create_publisher(Float64, '/uwb/distance', 10)
 
         qos_ancora = QoSProfile(depth=1)
@@ -68,34 +65,6 @@ class SensorUWB(Node):
         if self.posicaoInicial is None:
             #self.get_logger().warn('Aguardando posição da âncora...')
             return
-        marcador = Marker()
-
-        marcador.header.frame_id = 'map'
-        marcador.header.stamp = self.get_clock().now().to_msg()
-
-        marcador.ns = 'uwb'
-        marcador.id = 0
-        marcador.type = Marker.LINE_STRIP
-        marcador.action = Marker.ADD
-        
-        marcador.scale.x = 0.03
-        marcador.color.r = 0.0
-        marcador.color.g = 1.0
-        marcador.color.b = 0.0
-        marcador.color.a = 1.0
-
-        for i in range(101):
-            angulo = 2*math.pi * i / 100
-
-            ponto = Point()
-
-            ponto.x = self.posicaoInicial[0] + distancia * math.cos(angulo)
-            ponto.y = self.posicaoInicial[1] + distancia * math.sin(angulo)
-            ponto.z = self.posicaoInicial[2]
-
-            marcador.points.append(ponto)
-
-        self.publisher.publish(marcador)
 
         msg = Float64()
         msg.data = distancia
@@ -103,7 +72,6 @@ class SensorUWB(Node):
 
     def subscriber_posicao_callback(self, msg):            
         self.posicaoInicial = (msg.x, msg.y, msg.z)
-
 
     def destroy_node(self):
         self.sensor.close()

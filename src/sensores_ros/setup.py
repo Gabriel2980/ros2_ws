@@ -13,8 +13,6 @@ setup(
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.*')),
-        (os.path.join('share', package_name, 'rviz'),   glob('rviz/*.rviz')),
-        (os.path.join('share', package_name, 'mapas'), glob('mapas/*/*')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -31,8 +29,6 @@ setup(
         'console_scripts': [
             'lidar_distancia = sensores_ros.LiDARDistancia:main',
             'uwb = sensores_ros.UWB:main',
-            'EKF = sensores_ros.EKF:main',
-            'publicar_mapa = sensores_ros.PublicarMapa:main',
             'fusaoSensores = sensores_ros.FusaoSensorial:main',
             'imprimirValoresTabela = sensores_ros.ImprimirValores:main',
             'motores = sensores_ros.ControleMotores:main',
