@@ -8,7 +8,7 @@ from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSDurabilityPolicy
 from geometry_msgs.msg import Point
 from std_msgs.msg import Float64, Float64MultiArray, String
 
-Pontos_Trilho = [ (0.35, 0.0), (1.35, 0.0)
+Pontos_Trilho = [ (0.38, 0.0), (1.29, 0.0)
 ]
 
 #Posição da âncora UWB (m)
@@ -17,7 +17,7 @@ Ponto_Ancora = (0.08, 0.0)
 S0 = 0.01
 
 #Constantes Sensores
-ObstaculoLidar = [((0.35, 0.0485), (0.35, -0.0485)), ((1.35, 0.0485), (1.35, -0.0485))]
+ObstaculoLidar = [((0.38, 0.0485), (0.38, -0.0485)), ((1.29, 0.0485), (1.29, -0.0485))]
 R_UWB = 0.10 ** 2
 R_LIDAR = 0.05 ** 2
 
