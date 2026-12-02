@@ -92,6 +92,8 @@ class EKF(Node):
 
         self.create_subscription(Float64MultiArray, '/lidar/lasers', self.lidar_callback, 10)
 
+        self.create_subscription(Float64, '/motores/comando', self.comando_callback, 10)
+
         self.publisher_ancora = self.create_publisher(Point, '/ekf/ancora', qos)
 
         self.pub_theta = self.create_publisher(Float64, '/ekf/theta', 10)
@@ -142,23 +144,6 @@ class EKF(Node):
             dx, dy = -dx, -dy
         return float(np.arctan2(dy, dx))
 
-    def atualiza_sentido(self, s):
-        if self.s_ref is None:
-            self.s_ref = s
-
-        if self.sentido * (s - self.s_ref) > 0:
-            self.s_ref = s                       # continua avançando no mesmo sentido
-
-        recuou = self.sentido * (s - self.s_ref) < -0.25         # metros
-        vel_contraria = self.sentido * self.x[1, 0] < -0.03      # m/s
-        self.cont_inversao = self.cont_inversao + 1 if recuou and vel_contraria else 0
-
-        if self.cont_inversao >= 5:              # 5 ciclos = 0,5 s
-            self.sentido *= -1
-            self.s_ref = s
-            self.cont_inversao = 0
-            self.get_logger().info(f'Sentido invertido em s = {s:.2f} m')
-
     #Executando nó
     def timer_callback(self):
 
@@ -187,7 +172,6 @@ class EKF(Node):
         self.x, self.P = self.EKF(self.x, self.P, u, np.array(z).reshape(-1, 1), np.array(R), np.array(nomes), phis, usa_uwb)
 
         s = self.x[0, 0]
-        self.atualiza_sentido(s)
         theta = self.rumo(s)
         self.pub_theta.publish(Float64(data=float(theta)))
 
@@ -340,6 +324,11 @@ class EKF(Node):
         msg = Float64MultiArray()
         msg.data = np.array(estado + uwb + lidar, dtype=float).tolist()
         self.publisher_status.publish(msg)
+
+    def comando_callback(self, msg):
+        #O sentido vem do comando dos motores, não da posição estimada
+        if abs(msg.data) > 0.02:
+            self.sentido = 1 if msg.data > 0 else -1
 
 def main(args=None):
     rclpy.init(args=args)

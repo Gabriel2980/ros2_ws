@@ -32,6 +32,7 @@ setup(
             'fusaoSensores = sensores_ros.FusaoSensorial:main',
             'imprimirValoresTabela = sensores_ros.ImprimirValores:main',
             'motores = sensores_ros.ControleMotores:main',
+            'apresentar_trilho = sensores_ros.ApresentarTrilho:main',
         ],
     },
 )

@@ -15,7 +15,11 @@ class SensorUWB(Node):
         #Coneção serial UWB
         porta = '/dev/ttyUSB1'
         baudrate = 115200
-        self.sensor = serial.Serial(porta, baudrate, timeout=1)
+        try:
+            self.sensor = serial.Serial(porta, baudrate, timeout=1)
+            self.get_logger().info('Lendo dados do UWB...')
+        except serial.SerialException:
+            self.sensor = None
 
         #Variáveis
         self.ultimas_distancias = []
@@ -33,9 +37,9 @@ class SensorUWB(Node):
         qos_ancora.durability = QoSDurabilityPolicy.TRANSIENT_LOCAL
         self.create_subscription(Point, '/ekf/ancora', self.subscriber_posicao_callback, qos_ancora)
 
-        self.get_logger().info('Lendo dados do UWB...')
-
     def ler_serial(self):
+        if self.sensor is None:
+            return
         linha = self.sensor.readline().decode('utf-8', errors='ignore').strip()
 
         if linha:
@@ -74,7 +78,8 @@ class SensorUWB(Node):
         self.posicaoInicial = (msg.x, msg.y, msg.z)
 
     def destroy_node(self):
-        self.sensor.close()
+        if self.sensor is not None:
+            self.sensor.close()
         super().destroy_node()
 
 def main(args=None):
