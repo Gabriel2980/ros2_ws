@@ -39,7 +39,7 @@ class Motores(Node):
         #Aceita de 1 a -1
         v = max(-1.0, min(1.0, float(v)))
         if v > 0:
-            self.motor.backward(v)
+            self.motor.forward(v)
         elif v < 0:
             self.motor.backward(-v)
         else:
