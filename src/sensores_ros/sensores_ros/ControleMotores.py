@@ -41,7 +41,7 @@ class Motores(Node):
         if v > 0:
             self.motor.backward(v)
         elif v < 0:
-            self.motor.forward(-v)
+            self.motor.backward(-v)
         else:
             self.motor.stop()
 
