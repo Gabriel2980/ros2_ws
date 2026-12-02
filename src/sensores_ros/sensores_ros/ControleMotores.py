@@ -1,8 +1,9 @@
 import rclpy
+import re
 
 from gpiozero import Motor
 from rclpy.node import Node
-from std_msgs.msg import Float64
+from std_msgs.msg import String
 
 
 class Motores(Node):
@@ -10,15 +11,11 @@ class Motores(Node):
         super().__init__('ControleMotores')
 
         #Variáveis
-        self.dist_min = None
+        self.parada = None
+        self.dados = None
         self.velocidade_motores = 0
-        self.sentido = 1
-        self.declare_parameter('velocidade_desejada', 0.0)
-        self.declare_parameter('aceleracao', 1.0)
-        self.declare_parameter('desaceleracao', 1.5)
-        self.declare_parameter('velocidade_aproximacao', 0.4)
-        self.distanciaDesacelerar = 400
-        self.distanciaParar = 200
+        self.sentido = 0
+        self.declare_parameter('velocidade_desejada', 1)
 
         self.motor = Motor(forward=17, backward=27, enable=18, pwm=True)
 
@@ -26,14 +23,21 @@ class Motores(Node):
 
         self.create_timer(0.1, self.controleDeDistancia)
         
-        self.pub_comando = self.create_publisher(Float64, '/motores/comando', 10)
+        self.create_subscription(String, '/pose/resumo', self.pose_resumo_callback, 10)
 
-        self.create_subscription(Float64, '/lidar/distance', self.distancia_minima_callback, 10)
+        self.create_subscription(String, '/lidar/parada', self.parada_callback, 10)
 
         self.get_logger().info('Iniciando o controle de motores...')
 
-    def distancia_minima_callback(self, msg):
-        self.dist_min = msg.data * 1000 #m->mm
+    def pose_resumo_callback(self, msg: String):
+        msg = re.search(r'sentido=(ida|volta)', msg.data)
+        if msg is None:
+            return
+        self.sentido = 1 if msg.group(1) == 'ida' else -1
+        self.get_logger().info(f'sentido = {self.sentido}')
+
+    def parada_callback(self, msg):
+        self.parada = msg.data   
 
     def aplica_motor(self, v):
         #Aceita de 1 a -1
@@ -47,37 +51,18 @@ class Motores(Node):
 
     def controleDeDistancia(self):
         desejada = self.get_parameter('velocidade_desejada').value
-
-        if self.dist_min is None:
-            return
-
-        indo_para_obstaculo = desejada * self.sentido > 0
-
-        if self.dist_min < self.distanciaParar and indo_para_obstaculo:
-            self.velocidade_motores = 0.0
-            self.aplica_motor(self.velocidade_motores)
-            self.pub_comando.publish(Float64(data=float(self.velocidade_motores)))
-            return
-        elif self.dist_min < self.distanciaDesacelerar and indo_para_obstaculo:
-            alvo = min(abs(desejada), self.get_parameter('velocidade_aproximacao').value) * self.sentido
+        parar = self.parada == 'Requisito de seguranca: parada do movimento'
+        if (self.sentido > 0 and desejada > 0) or (self.sentido < 0 and desejada < 0):
+            indo_para_obstaculo = True
         else:
-            alvo = desejada
+            indo_para_obstaculo = False
 
-        #Acelera/desacelera aos poucos
-        atual = self.velocidade_motores
-        if atual * alvo < 0:
-            alvo = 0.0
-        lim = self.get_parameter('desaceleracao' if abs(alvo) < abs(atual) else 'aceleracao').value
-        passo = lim * 0.1
-        atual += max(-passo, min(passo, alvo - atual))
-        self.velocidade_motores = max(-1.0, min(1.0, atual))
-
-        #O sentido é o do movimento real do motor
-        if self.velocidade_motores != 0.0:
-            self.sentido = 1 if self.velocidade_motores > 0 else -1
+        if parar and indo_para_obstaculo:
+            self.velocidade_motores = 0
+        else:
+            self.velocidade_motores = desejada
 
         self.aplica_motor(self.velocidade_motores)
-        self.pub_comando.publish(Float64(data=float(self.velocidade_motores)))
 
     def destroy_node(self):
         self.motor.stop()
