@@ -30,7 +30,7 @@ setup(
             'lidar_distancia = sensores_ros.LiDARDistancia:main',
             'uwb = sensores_ros.UWB:main',
             'fusaoSensores = sensores_ros.FusaoSensorial:main',
-            'imprimirValoresTabela = sensores_ros.ImprimirValores:main',
+            'apresentarTrilho = sensores_ros.ApresentarTrilho:main',
             'motores = sensores_ros.ControleMotores:main',
         ],
     },

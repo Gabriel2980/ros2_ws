@@ -3,7 +3,7 @@ import re
 
 from gpiozero import Motor
 from rclpy.node import Node
-from std_msgs.msg import String
+from std_msgs.msg import String, Float64
 
 
 class Motores(Node):
@@ -12,6 +12,7 @@ class Motores(Node):
 
         #Variáveis
         self.parada = None
+        self.t_parada = None
         self.velocidade_motores = 0.0
         self.sentido = None
         self.declare_parameter('velocidade_desejada', 0.0)
@@ -26,6 +27,8 @@ class Motores(Node):
 
         self.create_subscription(String, '/lidar/parada', self.parada_callback, 10)
 
+        self.pub_comando = self.create_publisher(Float64, '/motores/comando', 10)
+
         self.get_logger().info('Iniciando o controle de motores...')
 
     def pose_resumo_callback(self, msg: String):
@@ -33,10 +36,11 @@ class Motores(Node):
         if msg is None:
             return
         self.sentido = 1 if msg.group(1) == 'ida' else -1
-        self.get_logger().info(f'sentido = {self.sentido}')
+        self.get_logger().info(f'sentido = {self.sentido}', throttle_duration_sec=2.0)
 
     def parada_callback(self, msg):
-        self.parada = msg.data   
+        self.parada = msg.data
+        self.t_parada = self.get_clock().now()  
 
     def aplica_motor(self, v):
         #Aceita de 1 a -1
@@ -53,17 +57,17 @@ class Motores(Node):
         desejada = max(-1.0, min(1.0, desejada))
         
         parar = self.parada == 'Requisito de seguranca: parada do movimento'
-        if (self.sentido > 0 and desejada > 0) or (self.sentido < 0 and desejada < 0):
-            indo_para_obstaculo = True
-        else:
-            indo_para_obstaculo = False
+        indo_para_obstaculo = self.sentido is None or desejada * self.sentido > 0
 
-        if parar and indo_para_obstaculo:
-            self.velocidade_motores = 0
+        sem_dados = (self.t_parada is None or (self.get_clock().now() - self.t_parada).nanoseconds > 0.5e9)
+
+        if sem_dados or (parar and indo_para_obstaculo):
+            self.velocidade_motores = 0.0
         else:
             self.velocidade_motores = desejada
 
         self.aplica_motor(self.velocidade_motores)
+        self.pub_comando.publish(Float64(data=self.velocidade_motores))
 
     def destroy_node(self):
         self.motor.stop()

@@ -74,20 +74,11 @@ class SensorLiDAR(Node):
             msg_d.data = dist_min / 1000.0   # mm -> m
             self.pub_dist.publish(msg_d)
 
-            msg_parada = String()
-            #Imprime um aviso caso a distância mínima medida seja menor que o Limite_Parar em milímetros
-            if dist_min <= self.Limite_Parar and self.parado == False:
-                self.parado = True
-                #self.get_logger().warning(f'Varredura {self.contador}: 'f'distancia minima = {dist_min:.0f} mm')
-                #self.get_logger().warning('Requisito de seguranca: parada do movimento')
-                msg_parada.data = 'Requisito de seguranca: parada do movimento'
-                self.pedido_parada.publish(msg_parada)
-            elif dist_min > self.Limite_Continuar and self.parado == True:
-                self.parado = False
-                #self.get_logger().info(f'Varredura {self.contador}: 'f'distancia minima = {dist_min:.0f} mm')
-                #self.get_logger().info('Requisito de seguranca: movimento permitido')
-                msg_parada.data = 'Requisito de seguranca: movimento permitido'
-                self.pedido_parada.publish(msg_parada)
+            limite = self.Limite_Continuar if self.parado else self.Limite_Parar
+            self.parado = dist_min <= limite
+
+            estado = 'parada do movimento' if self.parado else 'movimento permitido'
+            self.pedido_parada.publish(String(data=f'Requisito de seguranca: {estado}'))
                 
     def callback_theta(self, msg):
         if self.utilizarThetaEKF:

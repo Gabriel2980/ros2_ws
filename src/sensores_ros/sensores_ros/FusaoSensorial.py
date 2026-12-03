@@ -8,7 +8,7 @@ from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSDurabilityPolicy
 from geometry_msgs.msg import Point
 from std_msgs.msg import Float64, Float64MultiArray, String
 
-Pontos_Trilho = [ (0.35, 0.0), (1.35, 0.0)
+Pontos_Trilho = [ (0.4, 0.0), (1.3, 0.0)
 ]
 
 #Posição da âncora UWB (m)
@@ -17,7 +17,7 @@ Ponto_Ancora = (0.08, 0.0)
 S0 = 0.01
 
 #Constantes Sensores
-ObstaculoLidar = [((0.35, 0.0485), (0.35, -0.0485)), ((1.35, 0.0485), (1.35, -0.0485))]
+ObstaculoLidar = [((0.4, 0.0485), (0.4, -0.0485)), ((1.3, 0.0485), (1.3, -0.0485))]
 R_UWB = 0.10 ** 2
 R_LIDAR = 0.05 ** 2
 
@@ -99,7 +99,7 @@ class EKF(Node):
         self.publisher_status = self.create_publisher(Float64MultiArray, '/ekf/estatisticas', 10)
 
         self.pub_resumo = self.create_publisher(String, '/pose/resumo', 10)
-        self.timer_resumo = self.create_timer(0.5, self.publica_resumo)
+        self.timer_resumo = self.create_timer(0.1, self.publica_resumo)
 
         #Âncora 
         self.publish_ancora()
@@ -149,11 +149,11 @@ class EKF(Node):
         if self.sentido * (s - self.s_ref) > 0:
             self.s_ref = s                       # continua avançando no mesmo sentido
 
-        recuou = self.sentido * (s - self.s_ref) < -0.25         # metros
+        recuou = self.sentido * (s - self.s_ref) < -0.10         # metros
         vel_contraria = self.sentido * self.x[1, 0] < -0.03      # m/s
         self.cont_inversao = self.cont_inversao + 1 if recuou and vel_contraria else 0
 
-        if self.cont_inversao >= 5:              # 5 ciclos = 0,5 s
+        if self.cont_inversao >= 3:              # 3 ciclos = 0,3 s
             self.sentido *= -1
             self.s_ref = s
             self.cont_inversao = 0

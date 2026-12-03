@@ -11,7 +11,7 @@ from rich.live import Live
 from rich.panel import Panel
 from rich import box
 
-COMPRIMENTO_TRILHO = 1.0   # m (o mesmo L do EKF)
+COMPRIMENTO_TRILHO = 0.9
 LARGURA_DESENHO = 40       # caracteres
 
 def ajustarValores(v, casas=3, sufixo=''):
