@@ -10,12 +10,13 @@ class SensorLiDAR(Node):
         super().__init__('LiDARDistancia')
         
         #Limite de distância para o LiDAR
-        self.parado = False
+        self.parado = True
         self.Limite_Parar = 200
         self.Limite_Continuar = self.Limite_Parar + 20
         self.contador = 0
         self.angulo_centro = np.pi
         self.utilizarThetaEKF = True
+        self.ultima_dist = float('inf')
         self.declare_parameter('angulo_abertura_deg', 2)
 
         #Publisher / Subscriber
@@ -51,10 +52,6 @@ class SensorLiDAR(Node):
 
             validos = np.isfinite(distancias) & (distancias >= msg.range_min) & (distancias <= msg.range_max)
 
-            #Caso não tenha nenhum leitura válida
-            if not np.any(validos):
-                return
-
             dist_v = distancias[validos] * 1000
             setor_v = no_setor[validos]
             rel_v = diff[validos]
@@ -65,10 +62,13 @@ class SensorLiDAR(Node):
             lasers.data = np.column_stack((rel_v[setor_v], dist_v[setor_v] / 1000.0)).flatten().tolist()
             self.pub_lasers_validos.publish(lasers)
 
-            if not setor_v.any():
-                dist_min = float('inf')
-            else:
+            if setor_v.any():
                 dist_min = float(dist_v[setor_v].min())
+                self.ultima_dist = dist_min
+            elif self.ultima_dist <= 500:
+                dist_min = 0.0
+            else:
+                dist_min = float('inf')
       
             msg_d = Float64()
             msg_d.data = dist_min / 1000.0   # mm -> m

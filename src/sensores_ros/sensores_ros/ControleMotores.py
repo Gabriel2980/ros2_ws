@@ -12,9 +12,9 @@ class Motores(Node):
 
         #Variáveis
         self.parada = None
-        self.velocidade_motores = 0
-        self.sentido = 0
-        self.declare_parameter('velocidade_desejada', 1.0)
+        self.velocidade_motores = 0.0
+        self.sentido = None
+        self.declare_parameter('velocidade_desejada', 0.0)
 
         self.motor = Motor(forward=17, backward=27, enable=18, pwm=True)
 
@@ -49,7 +49,9 @@ class Motores(Node):
             self.motor.stop()
 
     def controleDeDistancia(self):
-        desejada = self.get_parameter('velocidade_desejada').value
+        desejada = float(self.get_parameter('velocidade_desejada').value)
+        desejada = max(-1.0, min(1.0, desejada))
+        
         parar = self.parada == 'Requisito de seguranca: parada do movimento'
         if (self.sentido > 0 and desejada > 0) or (self.sentido < 0 and desejada < 0):
             indo_para_obstaculo = True
