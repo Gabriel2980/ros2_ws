@@ -17,7 +17,8 @@ class Motores(Node):
         self.sentido = None
         self.declare_parameter('velocidade_desejada', 0.0)
 
-        self.motor = Motor(forward=17, backward=27, enable=18, pwm=True)
+        self.motor1 = Motor(forward=17, backward=27, enable=18, pwm=True)
+        self.motor2 = Motor(forward=23, backward=24, enable=22, pwm=True)
 
         #Subscriber
 
@@ -46,11 +47,14 @@ class Motores(Node):
         #Aceita de 1 a -1
         v = max(-1.0, min(1.0, float(v)))
         if v > 0:
-            self.motor.forward(v)
+            self.motor1.forward(v)
+            self.motor2.forward(v)
         elif v < 0:
-            self.motor.backward(-v)
+            self.motor1.backward(-v)
+            self.motor2.backward(-v)
         else:
-            self.motor.stop()
+            self.motor1.stop()
+            self.motor2.stop()
 
     def controleDeDistancia(self):
         desejada = float(self.get_parameter('velocidade_desejada').value)
@@ -70,8 +74,10 @@ class Motores(Node):
         self.pub_comando.publish(Float64(data=self.velocidade_motores))
 
     def destroy_node(self):
-        self.motor.stop()
-        self.motor.close()
+        self.motor1.stop()
+        self.motor2.stop()
+        self.motor1.close()
+        self.motor2.close()
         super().destroy_node()
 
 def main(args=None):

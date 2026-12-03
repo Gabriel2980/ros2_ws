@@ -1,6 +1,8 @@
+import re
 import rclpy
 import math
 from datetime import datetime
+import numpy as np
 
 from rclpy.node import Node
 from std_msgs.msg import Float64, Float64MultiArray, String
@@ -24,11 +26,11 @@ class TabelaEKF(Node):
         super().__init__('tabela_ekf')
         self.dados = None
         self.parada = None
-        self.comando = 0.0
+        self.sentido = 0.0
         #Subscriber
         self.create_subscription(Float64MultiArray, '/ekf/estatisticas', self.ekf_callback, 10)
         self.create_subscription(String, '/lidar/parada', self.parada_callback, 10)
-        self.create_subscription(Float64, '/motores/comando', self.comando_callback, 10)
+        self.create_subscription(String,'/pose/resumo',self.callback_sentido,10)
 
         #Tabela ao vivo
         self.console = Console()
@@ -43,15 +45,20 @@ class TabelaEKF(Node):
     def parada_callback(self, msg):
         self.parada = (datetime.now().strftime('%H:%M:%S'), msg.data)
 
-    def comando_callback(self, msg):
-        self.comando = msg.data
+    def callback_sentido(self, msg):
+        resultado = re.search(r'sentido=(ida|volta)', msg.data)
+
+        if resultado is None:
+            return
+
+        self.sentido = 1.0 if resultado.group(1) == 'ida' else -1.0
 
     def _desenho(self, s):
         s = max(0.0, min(COMPRIMENTO_TRILHO, s))
         i = round(s / COMPRIMENTO_TRILHO * (LARGURA_DESENHO - 1))
-        if self.comando > 0.02:
+        if self.sentido > 0:
             robo = '▶'
-        elif self.comando < -0.02:
+        elif self.sentido < 0:
             robo = '◀'
         else:
             robo = '■'
