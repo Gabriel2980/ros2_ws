@@ -13,6 +13,7 @@ class SensorLiDAR(Node):
         self.parado = True
         self.Limite_Parar = 200
         self.Limite_Continuar = self.Limite_Parar + 20
+        self.Limite_desacelerar = self.Limite_Parar + 50
         self.contador = 0
         self.angulo_centro = np.pi
         self.utilizarThetaEKF = True
@@ -77,7 +78,13 @@ class SensorLiDAR(Node):
             limite = self.Limite_Continuar if self.parado else self.Limite_Parar
             self.parado = dist_min <= limite
 
-            estado = 'parada do movimento' if self.parado else 'movimento permitido'
+            if self.parado:
+                estado = 'parada do movimento'
+            elif dist_min <= self.Limite_desacelerar:
+                estado = 'desacelerar'
+            else:
+                estado = 'movimento permitido'
+
             self.pedido_parada.publish(String(data=f'Requisito de seguranca: {estado}'))
                 
     def callback_theta(self, msg):

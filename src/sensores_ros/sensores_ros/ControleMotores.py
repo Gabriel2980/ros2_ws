@@ -61,14 +61,20 @@ class Motores(Node):
         desejada = max(-1.0, min(1.0, desejada))
         
         parar = self.parada == 'Requisito de seguranca: parada do movimento'
-        indo_para_obstaculo = self.sentido is None or desejada * self.sentido > 0
+        desacelerar = self.parada == 'Requisito de seguranca: desacelerar'
+        indo_para_obstaculo = self.sentido is None or (desejada * self.sentido > 0 or self.velocidade_motores * self.sentido > 0)
 
         sem_dados = (self.t_parada is None or (self.get_clock().now() - self.t_parada).nanoseconds > 0.5e9)
 
+        aceleracao = max(-0.1, min(0.1, desejada - self.velocidade_motores))
+
         if sem_dados or (parar and indo_para_obstaculo):
             self.velocidade_motores = 0.0
+        elif desacelerar and indo_para_obstaculo:
+            alvo = max(-0.1, min(0.1, desejada))
+            self.velocidade_motores += max(-0.1, min(0.1, alvo - self.velocidade_motores))
         else:
-            self.velocidade_motores = desejada
+            self.velocidade_motores += aceleracao
 
         self.aplica_motor(self.velocidade_motores)
         self.pub_comando.publish(Float64(data=self.velocidade_motores))
